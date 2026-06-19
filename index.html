@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapWeb — Modern Website Screenshot Tool</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        html, body {
+            background-color: #030712;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+        }
+        body {
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.1) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .glass {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .shimmer {
+            background: linear-gradient(90deg, #1f2937 25%, #374151 50%, #1f2937 75%);
+            background-size: 200% 100%;
+            animation: loading-shimmer 1.5s infinite;
+        }
+        @keyframes loading-shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .text-brand { color: #06b6d4; }
+        .bg-brand { background-color: #06b6d4; }
+        .hover\:bg-brand-dark:hover { background-color: #0891b2; }
+        .border-brand { border-color: rgba(6, 182, 212, 0.4); }
+        .focus-brand:focus { border-color: #06b6d4; box-shadow: 0 0 0 1px #06b6d4; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <div id="toast" class="fixed top-5 right-5 z-50 transform translate-y-[-20px] opacity-0 pointer-events-none transition-all duration-300 glass px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border-brand">
+        <i data-lucide="info" class="w-5 h-5 text-brand" id="toast-icon"></i>
+        <span id="toast-text" class="text-sm font-medium"></span>
+    </div>
+
+    <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-black bg-opacity-95 flex flex-col justify-center items-center p-4 animate-fade-in">
+        <div class="absolute top-4 left-4 right-4 flex justify-between items-center z-10">
+            <span id="lightbox-title" class="text-xs font-mono text-gray-400 bg-gray-900 bg-opacity-70 px-3 py-1.5 rounded-full border border-gray-800 truncate max-w-xs">image_preview.png</span>
+            <button id="close-lightbox" class="p-2.5 bg-gray-900 bg-opacity-80 border border-gray-800 text-white rounded-full hover:bg-gray-800 transition-colors focus:outline-none">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="w-full max-w-5xl h-full flex items-center justify-center py-12">
+            <img id="lightbox-img" src="" alt="Full Resolution" class="max-w-full max-h-full object-contain rounded-lg shadow-2xl transition-transform duration-300" />
+        </div>
+        <div class="absolute bottom-4 text-[11px] text-gray-500 bg-gray-900 bg-opacity-50 px-3 py-1 rounded-full pointer-events-none">
+            Tips: Gunakan dua jari untuk zoom gambar di smartphone.
+        </div>
+    </div>
+
+    <main class="container mx-auto max-w-4xl px-4 py-12 flex-grow flex flex-col justify-center">
+        
+        <header class="text-center mb-10 space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass text-xs font-medium text-brand border border-cyan-500/20 mb-2 tracking-wide uppercase">
+                <i data-lucide="sparkles" class="w-3 h-3"></i> Next-Gen Web Capture
+            </div>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-white">
+                Capture the Web
+            </h1>
+            <p class="text-gray-400 text-sm md:text-base max-w-md mx-auto">
+                Ambil tangkapan layar resolusi tinggi dari situs web mana pun secara instan dengan alat kustomisasi penuh.
+            </p>
+        </header>
+
+        <div class="glass rounded-2xl p-6 md:p-8 shadow-2xl space-y-6">
+            
+            <form id="capture-form" class="space-y-4">
+                <div class="relative flex flex-col md:flex-row gap-3 items-center">
+                    <div class="relative w-full">
+                        <i data-lucide="globe" class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-500"></i>
+                        <input 
+                            type="text" 
+                            id="url-input"
+                            placeholder="https://example.com" 
+                            autocomplete="off"
+                            class="w-full bg-gray-900 bg-opacity-50 border border-gray-800 rounded-xl pl-12 pr-4 py-4 text-sm focus:outline-none focus-brand text-gray-100 placeholder-gray-600"
+                        />
+                    </div>
+                    <button 
+                        type="submit" 
+                        class="w-full md:w-auto px-6 py-4 bg-brand hover:bg-brand-dark text-gray-900 font-semibold rounded-xl text-sm transition-all flex items-center justify-center gap-2 shrink-0 shadow-lg"
+                    >
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        <span>Capture</span>
+                        <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] bg-cyan-700 bg-opacity-40 text-gray-900 rounded ml-1">Ctrl+Enter</kbd>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-gray-800 border-opacity-60">
+                    <div class="flex items-center gap-2 bg-gray-900 bg-opacity-40 p-1 rounded-lg border border-gray-800">
+                        <button type="button" data-preset="desktop" id="btn-desktop" class="px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all bg-brand text-gray-900">
+                            <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Desktop
+                        </button>
+                        <button type="button" data-preset="tablet" id="btn-tablet" class="px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-gray-400 bg-transparent">
+                            <i data-lucide="tablet" class="w-3.5 h-3.5"></i> Tablet
+                        </button>
+                        <button type="button" data-preset="mobile" id="btn-mobile" class="px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all text-gray-400 bg-transparent">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Mobile
+                        </button>
+                    </div>
+
+                    <button type="button" id="toggle-settings" class="text-xs text-gray-400 hover:text-brand flex items-center gap-1 transition-colors bg-transparent border-none cursor-pointer">
+                        <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                        <span>Advanced Settings</span>
+                        <i data-lucide="chevron-down" id="settings-chevron" class="w-3.5 h-3.5 transform transition-transform duration-300"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div id="settings-panel" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6 p-5 bg-gray-900 bg-opacity-30 rounded-xl border border-gray-800 border-opacity-50">
+                <div class="space-y-3">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex justify-between">
+                        <span>Viewport Dimensions</span>
+                        <span id="dimension-display" class="text-brand font-mono">1280x720</span>
+                    </label>
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-mono text-gray-500 w-8">W:</span>
+                            <input type="range" id="width-range" min="320" max="1920" value="1280" class="w-full h-1 bg-gray-800 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-mono text-gray-500 w-8">H:</span>
+                            <input type="range" id="height-range" min="480" max="1080" value="720" class="w-full h-1 bg-gray-800 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-gray-400">Format & Quality</label>
+                        <select id="format-select" class="bg-gray-900 border border-gray-800 text-gray-200 rounded px-2 py-1 text-xs focus:outline-none">
+                            <option value="png">PNG</option>
+                            <option value="jpeg">JPEG</option>
+                            <option value="webp">WebP</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-mono text-gray-500 w-16">Quality:</span>
+                        <input type="range" id="quality-range" min="10" max="100" value="90" class="w-full h-1 bg-gray-800 rounded-lg appearance-none cursor-pointer">
+                        <span id="quality-display" class="text-xs font-mono text-gray-400 w-8 text-right">90%</span>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-gray-800 border-opacity-50 pt-3">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Wait Delay
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="delay-input" min="0" max="10" value="1" class="w-14 bg-gray-900 border border-gray-800 text-gray-200 rounded px-2 py-1 text-xs text-center focus:outline-none">
+                            <span class="text-xs text-gray-500">detik</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="result-section" class="hidden border-t border-gray-800 border-opacity-60 pt-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-semibold tracking-wide text-gray-400 uppercase flex items-center gap-2">
+                        <i data-lucide="eye" class="w-4 h-4"></i> Live Preview <span class="text-[10px] text-brand lowercase font-normal italic">(Klik gambar untuk memperbesar)</span>
+                    </h3>
+                    <div class="flex gap-2">
+                        <button id="copy-btn" class="px-3 py-1.5 glass hover:bg-gray-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors text-gray-200">
+                            <i data-lucide="clipboard" class="w-3.5 h-3.5"></i> Copy Link
+                        </button>
+                        <a id="download-btn" download href="#" class="px-3 py-1.5 bg-brand hover:bg-brand-dark text-gray-900 font-semibold rounded-lg text-xs flex items-center gap-1.5 transition-colors shadow-sm">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Download
+                        </a>
+                    </div>
+                </div>
+
+                <div class="relative w-full rounded-xl overflow-hidden bg-gray-950 border border-gray-800 min-h-[300px] flex items-center justify-center">
+                    <div id="loading-state" class="absolute inset-0 shimmer hidden z-10 flex flex-col items-center justify-center gap-3">
+                        <div class="p-3 bg-gray-900 bg-opacity-80 rounded-full border border-gray-700 animate-bounce">
+                            <i data-lucide="aperture" class="w-6 h-6 text-brand"></i>
+                        </div>
+                        <p class="text-xs text-gray-400 tracking-wider uppercase font-medium">Processing screenshot...</p>
+                    </div>
+
+                    <img id="preview-img" src="" alt="Screenshot Result" class="w-full h-auto max-h-[500px] object-contain transition-all duration-300 opacity-0 cursor-pointer hover:opacity-90" title="Klik untuk memperbesar gambar" />
+                </div>
+
+                <div id="meta-display" class="flex flex-wrap items-center gap-4 text-xs text-gray-500 bg-gray-900 bg-opacity-20 p-3 rounded-lg border border-gray-800 font-mono">
+                </div>
+            </div>
+
+            <div id="history-section" class="hidden border-t border-gray-800 border-opacity-60 pt-6 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-semibold tracking-wide text-gray-400 uppercase flex items-center gap-2">
+                        <i data-lucide="history" class="w-4 h-4"></i> Recent Captures
+                    </h3>
+                    <button id="clear-history" class="text-xs text-red-400 hover:text-red-500 font-medium transition-colors bg-transparent border-none cursor-pointer">Clear All</button>
+                </div>
+                <div id="history-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="w-full py-6 border-t border-gray-900 glass text-center text-xs text-gray-500 space-y-2">
+        <div>&copy; 2026 SnapWeb. Minimalist Screenshot Utility.</div>
+        <div class="flex justify-center items-center gap-3">
+            <span class="px-2 py-0.5 bg-gray-900 rounded border border-gray-800 text-[10px] text-gray-400 font-mono">HTML5 / ES6+</span>
+            <span class="px-2 py-0.5 bg-gray-900 rounded border border-gray-800 text-[10px] text-gray-400 font-mono">Tailwind CSS</span>
+            <span class="px-2 py-0.5 bg-gray-900 rounded border border-gray-800 text-[10px] text-gray-400 font-mono">Mock API</span>
+        </div>
+    </footer>
+
+    <script>
+        const form = document.getElementById('capture-form');
+        const urlInput = document.getElementById('url-input');
+        const toggleSettings = document.getElementById('toggle-settings');
+        const settingsPanel = document.getElementById('settings-panel');
+        const settingsChevron = document.getElementById('settings-chevron');
+        const widthRange = document.getElementById('width-range');
+        const heightRange = document.getElementById('height-range');
+        const dimensionDisplay = document.getElementById('dimension-display');
+        const formatSelect = document.getElementById('format-select');
+        const qualityRange = document.getElementById('quality-range');
+        const qualityDisplay = document.getElementById('quality-display');
+        const delayInput = document.getElementById('delay-input');
+        const resultSection = document.getElementById('result-section');
+        const loadingState = document.getElementById('loading-state');
+        const previewImg = document.getElementById('preview-img');
+        const metaDisplay = document.getElementById('meta-display');
+        const copyBtn = document.getElementById('copy-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        const historySection = document.getElementById('history-section');
+        const historyGrid = document.getElementById('history-grid');
+        const clearHistoryBtn = document.getElementById('clear-history');
+
+        // Lightbox Elements
+        const lightboxModal = document.getElementById('lightbox-modal');
+        const lightboxImg = document.getElementById('lightbox-img');
+        const lightboxTitle = document.getElementById('lightbox-title');
+        const closeLightbox = document.getElementById('close-lightbox');
+
+        let currentActiveFileName = "screenshot.png";
+
+        const presets = {
+            desktop: { w: 1280, h: 720 },
+            tablet: { w: 768, h: 1024 },
+            mobile: { w: 375, h: 667 }
+        };
+
+        lucide.createIcons();
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toast-text');
+            toastText.textContent = message;
+            
+            toast.style.borderColor = type === 'error' ? '#ef4444' : '#06b6d4';
+            toast.classList.remove('opacity-0', 'translate-y-[-20px]', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-20px]', 'pointer-events-none');
+                toast.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            }, 3000);
+        }
+
+        toggleSettings.addEventListener('click', () => {
+            const isHidden = settingsPanel.classList.toggle('hidden');
+            settingsChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        });
+
+        function updateDimensions() {
+            dimensionDisplay.textContent = `${widthRange.value}x${heightRange.value}`;
+        }
+        widthRange.addEventListener('input', updateDimensions);
+        heightRange.addEventListener('input', updateDimensions);
+        qualityRange.addEventListener('input', () => {
+            qualityDisplay.textContent = `${qualityRange.value}%`;
+        });
+
+        ['desktop', 'tablet', 'mobile'].forEach(mode => {
+            document.getElementById(`btn-${mode}`).addEventListener('click', function() {
+                ['desktop', 'tablet', 'mobile'].forEach(m => {
+                    const btn = document.getElementById(`btn-${m}`);
+                    btn.classList.remove('bg-brand', 'text-gray-900');
+                    btn.classList.add('text-gray-400', 'bg-transparent');
+                });
+                this.classList.add('bg-brand', 'text-gray-900');
+                this.classList.remove('text-gray-400', 'bg-transparent');
+
+                if (presets[mode]) {
+                    widthRange.value = presets[mode].w;
+                    heightRange.value = presets[mode].h;
+                    updateDimensions();
+                }
+            });
+        });
+
+        function isValidURL(string) {
+            try {
+                let url = string.trim();
+                if (!/^https?:\/\//i.test(url)) {
+                    url = 'https://' + url;
+                }
+                const parsed = new URL(url);
+                return parsed.href;
+            } catch (_) {
+                return false;  
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            let rawUrl = urlInput.value.trim();
+            if (!rawUrl) return showToast('Harap masukkan URL website!', 'error');
+
+            const validatedUrl = isValidURL(rawUrl);
+            if (!validatedUrl) return showToast('Format URL tidak valid!', 'error');
+
+            urlInput.value = validatedUrl;
+            executeCapture(validatedUrl);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                form.requestSubmit();
+            }
+        });
+
+        async function executeCapture(url) {
+            resultSection.classList.remove('hidden');
+            loadingState.classList.remove('hidden');
+            previewImg.classList.add('opacity-0');
+            
+            const delayTime = parseInt(delayInput.value) * 1000 || 1000;
+            
+            setTimeout(async () => {
+                try {
+                    const domain = new URL(url).hostname;
+                    const format = formatSelect.value;
+                    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+                    const fileName = `screenshot-${domain}-${timestamp}.${format}`;
+                    currentActiveFileName = fileName;
+
+                    const apiEndpoint = `https://api.microlink.io?url=${encodeURIComponent(url)}&screenshot=true&embed=screenshot.url&viewport.width=${widthRange.value}&viewport.height=${heightRange.value}`;
+
+                    previewImg.src = apiEndpoint;
+                    
+                    previewImg.onload = () => {
+                        loadingState.classList.add('hidden');
+                        previewImg.classList.remove('opacity-0');
+                        
+                        const mockSize = (Math.random() * (450 - 120) + 120).toFixed(1);
+                        metaDisplay.innerHTML = `
+                            <div class="flex items-center gap-1"><i data-lucide="file-type" class="w-3.5 h-3.5 text-brand"></i> Format: <span class="text-white">${format.toUpperCase()}</span></div>
+                            <div class="flex items-center gap-1"><i data-lucide="maximize" class="w-3.5 h-3.5 text-brand"></i> Res: <span class="text-white">${widthRange.value} x ${heightRange.value}px</span></div>
+                            <div class="flex items-center gap-1"><i data-lucide="hard-drive" class="w-3.5 h-3.5 text-brand"></i> Size: <span class="text-white">~${mockSize} KB</span></div>
+                            <div class="flex items-center gap-1 ml-auto max-w-[200px] truncate text-gray-400"><i data-lucide="link" class="w-3.5 h-3.5 text-gray-600"></i> ${domain}</div>
+                        `;
+                        lucide.createIcons();
+
+                        downloadBtn.onclick = async (e) => {
+                            e.preventDefault();
+                            try {
+                                const response = await fetch(apiEndpoint);
+                                const blob = await response.blob();
+                                const blobUrl = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = blobUrl;
+                                a.download = fileName;
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                                URL.revokeObjectURL(blobUrl);
+                            } catch (err) {
+                                window.open(apiEndpoint, '_blank');
+                            }
+                        };
+
+                        saveToHistory(url, apiEndpoint, fileName);
+                    };
+
+                    previewImg.onerror = () => { throw new Error(); };
+
+                } catch (error) {
+                    loadingState.classList.add('hidden');
+                    showToast('Gagal mengambil tangkapan layar dari target url.', 'error');
+                }
+            }, delayTime);
+        }
+
+        // LIGHTBOX INTERACTION LOGIC
+        function openImageInLightbox(src, titleText) {
+            lightboxImg.src = src;
+            lightboxTitle.textContent = titleText || "screenshot_view.png";
+            lightboxModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // Kunci scroll halaman utama
+        }
+
+        function closeImageLightbox() {
+            lightboxModal.classList.add('hidden');
+            lightboxImg.src = "";
+            document.body.style.overflow = 'auto'; // Kembalikan scroll
+        }
+
+        // Event saat gambar utama diklik
+        previewImg.addEventListener('click', () => {
+            if (previewImg.src) {
+                openImageInLightbox(previewImg.src, currentActiveFileName);
+            }
+        });
+
+        closeLightbox.addEventListener('click', closeImageLightbox);
+        
+        // Tutup modal jika area hitam di luar gambar diklik
+        lightboxModal.addEventListener('click', (e) => {
+            if (e.target === lightboxModal || e.target === lightboxModal.querySelector('div')) {
+                closeImageLightbox();
+            }
+        });
+
+        // ESC Key untuk menutup Lightbox
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeImageLightbox();
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            if (!previewImg.src) return;
+            navigator.clipboard.writeText(previewImg.src);
+            showToast('Tautan screenshot berhasil disalin ke clipboard!');
+        });
+
+        function saveToHistory(url, imgUrl, fileName) {
+            let list = JSON.parse(localStorage.getItem('snapweb_history')) || [];
+            if(list.length > 0 && list[0].url === url) return;
+            
+            list.unshift({ url, imgUrl, fileName, date: new Date().toLocaleTimeString() });
+            if(list.length > 4) list.pop();
+            
+            localStorage.setItem('snapweb_history', JSON.stringify(list));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            let list = JSON.parse(localStorage.getItem('snapweb_history')) || [];
+            if (list.length === 0) {
+                historySection.classList.add('hidden');
+                return;
+            }
+            
+            historySection.classList.remove('hidden');
+            historyGrid.innerHTML = '';
+            
+            list.forEach(item => {
+                const cleanDomain = new URL(item.url).hostname;
+                const card = document.createElement('div');
+                card.className = 'relative rounded-lg overflow-hidden bg-gray-900 border border-gray-800 cursor-pointer aspect-video transition-transform transform active:scale-95';
+                card.innerHTML = `
+                    <img src="${item.imgUrl}" class="w-full h-full object-cover opacity-60 hover:opacity-100 transition-opacity" style="height:100%; width:100%; object-fit:cover;" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent p-2 flex flex-col justify-end" style="position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent, rgba(0,0,0,0.8));">
+                        <p class="text-[10px] font-mono text-gray-200 truncate m-0">${cleanDomain}</p>
+                        <p class="text-[8px] font-mono text-gray-500 m-0">${item.date}</p>
+                    </div>
+                `;
+                // Jika ditekan, langsung isi input dan jalankan reload + tampilkan modal
+                card.addEventListener('click', () => {
+                    urlInput.value = item.url;
+                    currentActiveFileName = item.fileName || `screenshot-${cleanDomain}.png`;
+                    executeCapture(item.url);
+                });
+                historyGrid.appendChild(card);
+            });
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            localStorage.removeItem('snapweb_history');
+            renderHistory();
+            showToast('Riwayat tangkapan layar dibersihkan.');
+        });
+
+        renderHistory();
+    </script>
+</body>
+</html>
